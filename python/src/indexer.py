@@ -13,12 +13,13 @@ class InvertedIndex:
         self.dictionary: posting.Dictionary = posting.Dictionary()
         self.tokenizer: tokenizer.Tokenizer = tokenizer.Tokenizer()        
 
-    def add_document(self, text: str):
+    def add_document(self, text: str) -> int:
         tokens = self.tokenizer.tokenize(text)
         for token in tokens:
             self.dictionary.update_frequency(token, self.current_doc_id, 1)
 
         self.current_doc_id += 1
+        return len(tokens)
     
         
 

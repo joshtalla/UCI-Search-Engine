@@ -2,6 +2,10 @@
 import os
 from indexer import InvertedIndex
 import time
+from logger_config import setup_logger
+
+# Set up logging
+logger = setup_logger(__name__)
 
 total_documents = 0
 total_tokens = set()
@@ -35,9 +39,9 @@ def save_inverted_index(inverted_index: InvertedIndex, output_path: str):
     total_documents = num_documents
     total_tokens.update(inverted_index.dictionary.keys)
     total_size += file_size_kb
-    # Print statistics
-    print("Index saved successfully:")
-    print(f"Number of indexed documents: {total_documents}")
-    print(f"Number of unique tokens: {len(total_tokens)}")
-    print(f"Index size on disk: {total_size} KB")
-    print(time.time() - current)
+    # Log statistics
+    logger.info("Index saved successfully:")
+    logger.info(f"Number of indexed documents: {total_documents}")
+    logger.info(f"Number of unique tokens: {len(total_tokens)}")
+    logger.info(f"Index size on disk: {total_size} KB")
+    logger.info(f"Time taken: {time.time() - current} seconds")

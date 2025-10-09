@@ -62,7 +62,7 @@ class SimilarityDetector:
         text = ' '.join(text.strip().split())
         return text.lower()
     
-    def calculuate_similarity(self, ngrams1: set, ngrams2: set) -> float:
+    def calculate_similarity(self, ngrams1: set, ngrams2: set) -> float:
         if not ngrams1 or not ngrams2:
             return 0.0
         intersection = len(ngrams1 & ngrams2)

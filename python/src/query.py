@@ -5,6 +5,10 @@ from typing import List
 from tokenizer import Tokenizer
 import math
 import json
+from logger_config import setup_logger
+
+# Set up logging
+logger = setup_logger(__name__)
 
 OUTPUT_DIR = "merged_indexes"
 PHONEBOOK = "phonebook.json"
@@ -15,20 +19,24 @@ def get_postings(token):
     """
     Get the postings list for a given token from the inverted index.
     """
-    first_char = token[0].lower()
-    file_path = os.path.join(OUTPUT_DIR, f"{first_char}.txt")
-    postings = {}
-    if os.path.exists(file_path):
-        with open(file_path, 'r', encoding='utf-8') as f:
-            for line in f:
-                parts = line.strip().split()
-                if parts[0] == token:
-                    for posting in parts[1:]:
-                        doc_id, freq = map(
-                            int, posting.removesuffix(',').split(':'))
-                        postings[doc_id] = freq
-                    break  # stop after finding the token
-    return postings
+    try:
+        first_char = token[0].lower()
+        file_path = os.path.join(OUTPUT_DIR, f"{first_char}.txt")
+        postings = {}
+        if os.path.exists(file_path):
+            with open(file_path, 'r', encoding='utf-8') as f:
+                for line in f:
+                    parts = line.strip().split()
+                    if parts[0] == token:
+                        for posting in parts[1:]:
+                            doc_id, freq = map(
+                                int, posting.removesuffix(',').split(':'))
+                            postings[doc_id] = freq
+                        break  # stop after finding the token
+        return postings
+    except (IOError, ValueError, IndexError) as e:
+        logger.error(f"Error getting postings for token '{token}': {e}")
+        return {}
 
 
 def scoring_tf_idf(term_freq: int, posting_length: int) -> float:
@@ -107,8 +115,8 @@ class SearchEngine:
 
     def search(self) -> List[str]:
         start_time = time.time()
-        print(f"Searching...: {self.query}")
-        print(f"Tokens: {self.tokens}")
+        logger.info(f"Searching for: {self.query}")
+        logger.debug(f"Tokens: {self.tokens}")
         candidates = {}
 
         for token in self.tokens:
@@ -134,14 +142,15 @@ class SearchEngine:
         valid_candidates = valid_candidates[:5]
         doc_ids = []
         if valid_candidates:
-            print("Matching Documents:")
+            logger.info("Found matching documents:")
             for i, candidate in enumerate(valid_candidates):
-                print(
+                logger.debug(
                     f"{i+1}. Document ID: {candidate.doc_id}, Score: {candidate.tokens_matched[token]}")
                 doc_ids.append(candidate.doc_id)
         else:
+            logger.warning("No matching documents found")
             return []
-        print(f"Search completed in {finished_time} ms.")
+        logger.info(f"Search completed in {finished_time} ms.")
 
         return get_doc_info(doc_ids)
 
@@ -163,20 +172,28 @@ def get_doc_info(doc_ids):
     Returns an array of a docID's URL and content
     First element has the highest score. 
     """
-    with open(PHONEBOOK, 'r') as f:
-        phonebook = json.load(f)
+    try:
+        with open(PHONEBOOK, 'r') as f:
+            phonebook = json.load(f)
 
-    result = []
+        result = []
 
-    for doc_id in doc_ids:
-        #! This might work on macOS but not Windows
-        file_path = phonebook[str(doc_id)].replace("\\", "/")
-        print(f"File path: {file_path}")
-        with open(file_path, 'r') as doc_file:
-            doc_data = json.load(doc_file)
-            result.append((doc_data["url"], doc_data["content"]))
+        for doc_id in doc_ids:
+            try:
+                #! This might work on macOS but not Windows
+                file_path = phonebook[str(doc_id)].replace("\\", "/")
+                logger.debug(f"Reading file: {file_path}")
+                with open(file_path, 'r') as doc_file:
+                    doc_data = json.load(doc_file)
+                    result.append((doc_data["url"], doc_data["content"]))
+            except (KeyError, IOError, json.JSONDecodeError) as e:
+                logger.error(f"Error reading document {doc_id}: {e}")
+                continue
 
-    return result
+        return result
+    except (IOError, json.JSONDecodeError) as e:
+        logger.error(f"Error loading phonebook: {e}")
+        return []
 
 # def get_num_tokens_of_a_doc(doc_id):
 #     """

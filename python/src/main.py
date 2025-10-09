@@ -5,25 +5,37 @@ import save
 import os
 import json
 from similarity import SimilarityDetector
+from logger_config import setup_logger
+from constants import (
+    DEV_PATH, PHONEBOOK_PATH, INDEXES_PATH, BATCH_SIZE, 
+    MAX_FILE_SIZE
+)
 
-DEV_PATH = "../developer/DEV"
-
-SRC_DIR = os.path.dirname(os.path.abspath(__file__))
-PHONEBOOK_PATH = os.path.join(SRC_DIR, "phonebook.json")
-INDEXES_PATH = os.path.join(SRC_DIR, "indexes")
+# Set up logging
+logger = setup_logger(__name__)
 
 def load_phonebook():
     """Loads the phonebook.json if it exists; otherwise, returns an empty dictionary."""
-    if os.path.exists(PHONEBOOK_PATH):
-        with open(PHONEBOOK_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
-    print("fresh")
-    return {}
+    try:
+        if os.path.exists(PHONEBOOK_PATH):
+            with open(PHONEBOOK_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        logger.info("Creating fresh phonebook")
+        return {}
+    except (json.JSONDecodeError, IOError) as e:
+        logger.error(f"Error loading phonebook: {e}")
+        logger.info("Creating fresh phonebook due to error")
+        return {}
 
 def save_phonebook(phonebook):
     """Writes the phonebook dictionary to a JSON file."""
-    with open(PHONEBOOK_PATH, "w", encoding="utf-8") as f:
-        json.dump(phonebook, f, indent=4)
+    try:
+        with open(PHONEBOOK_PATH, "w", encoding="utf-8") as f:
+            json.dump(phonebook, f, indent=4)
+        logger.info("Phonebook saved successfully")
+    except IOError as e:
+        logger.error(f"Error saving phonebook: {e}")
+        raise
 
 def main():
     # * Download the documents
