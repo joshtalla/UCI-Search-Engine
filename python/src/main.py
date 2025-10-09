@@ -39,7 +39,6 @@ def save_phonebook(phonebook):
 
 def main():
     # * Download the documents
-    batch_size = 5000
     batch_count = 0
     current_batch: list[str] = []
     similarity = SimilarityDetector()
